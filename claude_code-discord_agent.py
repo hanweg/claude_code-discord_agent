@@ -101,6 +101,7 @@ class SimpleClaudeBot(commands.Bot):
         logger.info(f'Monitor mentions: {self.config.get("monitor_mentions", True)}')
         logger.info(f'Monitor all messages: {self.config.get("monitor_all_messages", False)}')
         logger.info(f'Context messages: {self.config.get("context_messages", 5)}')
+        logger.info(f'Claude command: {self.config.get("claude_command", "claude")}')
         logger.info(f'Claude flags: {self.config.get("claude_flags", [])}')
         if self.config.get('allowed_channels'):
             logger.info(f'Allowed channels: {self.config["allowed_channels"]}')
@@ -118,7 +119,7 @@ class SimpleClaudeBot(commands.Bot):
             return False
         
         # Check allowed channels
-        allowed_channels = self.config.get('allowed_channels', [])
+        allowed_channels = [str(c) for c in self.config.get('allowed_channels', [])]
         if allowed_channels and str(message.channel.id) not in allowed_channels:
             return False
         
@@ -160,7 +161,7 @@ class SimpleClaudeBot(commands.Bot):
         """Get response using claude CLI with configurable flags"""
         try:
             # Build command with configurable flags
-            cmd = ['claude']
+            cmd = [self.config.get('claude_command', 'claude')]
             
             # Add configured flags
             claude_flags = self.config.get('claude_flags', [])
@@ -210,17 +211,17 @@ class SimpleClaudeBot(commands.Bot):
                 content = content.replace(f'<@{mention.id}>', '').strip()
                 content = content.replace(f'<@!{mention.id}>', '').strip()
         
+        # Get conversation context if enabled (before adding the current message, so it isn't sent twice)
+        context = ""
+        if self.config.get('context_messages', 5) > 0:
+            context = self.conversation_history.get_context(message.channel.id)
+        
         # Add to conversation history
         self.conversation_history.add_message(
             message.channel.id,
             message.author.name,
             content
         )
-        
-        # Get conversation context if enabled
-        context = ""
-        if self.config.get('context_messages', 5) > 0:
-            context = self.conversation_history.get_context(message.channel.id)
         
         # Get response
         debug_logger.info(f"CLAUDE: Sending prompt (with context: {len(context) > 0})")
@@ -304,6 +305,7 @@ async def main():
             "allowed_channels": [],
             "max_message_length": 2000,
             "context_messages": 5,
+            "claude_command": "claude",
             "claude_flags": ["--verbose"],
             "random_messages_enabled": False,
             "random_message_interval": 60,

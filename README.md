@@ -48,6 +48,7 @@ A Discord bot that uses Claude Code (`claude --print`) with full flag support.
      "allowed_channels": [],
      "max_message_length": 2000,
      "context_messages": 5,
+     "claude_command": "claude",
      "claude_flags": ["--verbose"],
      "random_messages_enabled": false,
      "random_message_interval": 60,
@@ -66,6 +67,7 @@ A Discord bot that uses Claude Code (`claude --print`) with full flag support.
      "allowed_channels": [],
      "max_message_length": 2000,
      "context_messages": 5,
+     "claude_command": "claude",
      "claude_flags": ["--verbose", "--model", "sonnet", "--allowedTools", "Bash", "--allowedTools", "Write", "--allowedTools", "Edit", "--allowedTools", "Read"],
      "random_messages_enabled": false,
      "random_message_interval": 60,
@@ -90,6 +92,7 @@ A Discord bot that uses Claude Code (`claude --print`) with full flag support.
 
 ### New Features
 - `context_messages`: Number of previous messages to include as context (default: 5, 0 = disabled)
+- `claude_command`: Claude Code executable to run, as a name on your `PATH` or a full path (default: `"claude"`). See [Using a local model](#with-a-local-model)
 - `claude_flags`: Array of additional Claude CLI flags (e.g., `["--verbose", "--model", "opus", "--allowedTools", "Write"]`) 
   - note: the `"--allowedTools", "Write"` (and similar) flags allow Claude Code to write to your filesystem!!! USE WITH CAUTION!
 - `random_messages_enabled`: Enable periodic random messages (default: false)
@@ -130,6 +133,31 @@ Set `"monitor_all_messages": true` and add channel IDs to `"allowed_channels"`.
   "claude_flags": ["--model", "opus", "--verbose", "--max-turns", "3"]
 }
 ```
+
+### With a local model:
+Point `claude_command` at a wrapper script that sets Claude Code's environment variables and then runs `claude "$@"`. The model runs on your server, while the tools (Bash, Write, etc.) still run on the machine hosting the bot.
+
+```bash
+#!/bin/bash
+# claude-local: the server must support the Anthropic Messages API (e.g. llama.cpp's llama-server)
+export ANTHROPIC_BASE_URL=http://your-server:8080
+export ANTHROPIC_AUTH_TOKEN="$LOCAL_API_KEY"
+export ANTHROPIC_MODEL=your-model
+export ANTHROPIC_DEFAULT_OPUS_MODEL=your-model
+export ANTHROPIC_DEFAULT_SONNET_MODEL=your-model
+export ANTHROPIC_DEFAULT_HAIKU_MODEL=your-model
+export CLAUDE_CODE_MAX_CONTEXT_TOKENS=131072  # match your server's context size
+exec claude "$@"
+```
+
+```json
+{
+  "claude_command": "claude-local",
+  "claude_flags": ["--verbose", "--allowedTools", "Bash", "--allowedTools", "Read"]
+}
+```
+
+Leave `--model` out of `claude_flags`, since the wrapper already sets the model.
 
 ## Debug Output
 

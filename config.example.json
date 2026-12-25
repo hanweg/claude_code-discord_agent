@@ -6,6 +6,7 @@
      "allowed_channels": [],
      "max_message_length": 2000,
      "context_messages": 5,
+     "claude_command": "claude",
      "claude_flags": ["--verbose"],
      "random_messages_enabled": false,
      "random_message_interval": 60,

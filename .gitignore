@@ -47,3 +47,7 @@ config.json
 
 # AI
 CLAUDE.md
+
+# Secrets
+secrets/
+*-tok*
